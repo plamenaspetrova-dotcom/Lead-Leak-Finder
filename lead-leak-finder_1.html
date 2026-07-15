@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lead Leak Finder</title>
+<style>
+  :root{
+    --navy:#1B2A4A;
+    --rose:#C9957A;
+    --rose-deep:#B87F63;
+    --silver:#A8B4C0;
+    --bg:#F7F8FA;
+    --card:#FFFFFF;
+    --line:#E4E7EC;
+    --green:#2E7D45; --green-bg:#E8F4EC;
+    --amber:#C9957A; --amber-bg:#F7ECE5;
+    --orange:#C97A3A; --orange-bg:#FBEEE1;
+    --red:#B8453F; --red-bg:#FBEAE9;
+    --text:#22293A;
+    --muted:#6B7280;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:Calibri,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px 80px;}
+
+  header.top{background:var(--navy);color:#fff;padding:14px 0;margin-bottom:28px;}
+  header.top .row{max-width:1120px;margin:0 auto;padding:0 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+  .brandmark{display:flex;align-items:center;gap:10px;}
+  .brandmark .dot{width:10px;height:10px;border-radius:2px;background:var(--rose);transform:rotate(45deg);}
+  .brandmark span{font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--silver);font-weight:600;}
+  .pill{background:var(--rose);color:var(--navy);font-weight:700;font-size:12px;letter-spacing:0.5px;padding:6px 14px;border-radius:999px;text-transform:uppercase;}
+
+  .hero{margin-bottom:28px;}
+  .hero h1{font-size:42px;margin:0 0 6px;color:var(--navy);letter-spacing:-0.5px;}
+  .hero h1 .tm{font-size:16px;vertical-align:super;color:var(--rose-deep);}
+  .hero p.lede{font-size:17px;color:var(--muted);max-width:660px;margin:0 0 4px;}
+  .hero p.sub{font-size:14px;color:var(--muted);max-width:660px;}
+
+  .stepbar{display:flex;align-items:center;gap:10px;margin-bottom:4px;}
+  .stepnum{width:26px;height:26px;border-radius:6px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0;}
+  .steptitle{font-size:19px;font-weight:700;color:var(--navy);}
+  .stepdesc{font-size:13.5px;color:var(--muted);margin:2px 0 16px 36px;}
+
+  section.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:24px;margin-bottom:20px;}
+  .grid2{display:grid;grid-template-columns:1.15fr 1fr;gap:20px;}
+  @media (max-width:900px){.grid2{grid-template-columns:1fr;}}
+
+  table{width:100%;border-collapse:collapse;font-size:14px;}
+  th{text-align:left;background:var(--navy);color:#fff;font-size:11px;letter-spacing:0.5px;text-transform:uppercase;padding:9px 10px;}
+  td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+
+  select, input[type=number], input[type=text], input[type=date]{
+    font-family:inherit;font-size:13.5px;border:1px solid var(--line);border-radius:6px;
+    padding:7px 9px;background:var(--bg);color:var(--text);width:100%;
+  }
+  input[type=number]{text-align:right;}
+  select:focus,input:focus{outline:2px solid var(--rose);outline-offset:1px;background:#fff;}
+
+  .rate-cell{font-weight:700;white-space:nowrap;}
+  .status-dot{width:12px;height:12px;border-radius:50%;display:inline-block;}
+  .status-dot.green{background:var(--green);}
+  .status-dot.amber{background:var(--amber);}
+  .status-dot.orange{background:var(--orange);}
+  .status-dot.red{background:var(--red);}
+  .status-dot.grey{background:#D6D9DE;}
+
+  .rm-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:2px 6px;}
+  .rm-btn:hover{color:var(--red);}
+  .add-row-btn{margin-top:10px;background:none;border:1px dashed var(--silver);color:var(--navy);
+    padding:8px 14px;border-radius:6px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;}
+  .add-row-btn:hover{background:var(--bg);}
+
+  .summary-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:16px;}
+  @media (max-width:800px){.summary-bar{grid-template-columns:repeat(2,1fr);}}
+  .summary-tile{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px;}
+  .summary-tile .k{font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;}
+  .summary-tile .v{font-size:18px;font-weight:700;color:var(--navy);}
+
+  .leak-banner{margin-top:16px;background:var(--amber-bg);border:1px solid var(--rose);border-radius:8px;padding:14px 18px;}
+  .leak-banner .label{font-size:11px;letter-spacing:0.5px;text-transform:uppercase;color:var(--rose-deep);font-weight:700;margin-bottom:4px;}
+  .leak-banner .value{font-size:16.5px;font-weight:700;color:var(--navy);}
+  .leak-banner .value .rate{color:var(--rose-deep);}
+  .leak-banner + .leak-banner{margin-top:10px;}
+
+  .benchmark-box{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:16px;}
+  .benchmark-box h4{margin:0 0 10px;font-size:12px;letter-spacing:0.5px;text-transform:uppercase;color:var(--navy);}
+  .b-row{display:flex;align-items:center;gap:9px;font-size:13px;}
+  .b-row b{color:var(--text);}
+  .b-row .desc{color:var(--muted);}
+
+  .diag-block{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:14px;}
+  .diag-block:last-child{margin-bottom:0;}
+  .diag-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;}
+  .diag-title{font-weight:700;font-size:15.5px;color:var(--navy);}
+  .diag-rate{font-size:13px;color:var(--rose-deep);font-weight:700;}
+  .diag-cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  @media (max-width:750px){.diag-cols{grid-template-columns:1fr;}}
+  .diag-cols h5{margin:0 0 8px;font-size:11.5px;letter-spacing:0.5px;text-transform:uppercase;color:var(--muted);}
+  ul.plain{list-style:none;margin:0;padding:0;}
+  ul.plain li{font-size:13.5px;padding:4px 0;display:flex;gap:8px;line-height:1.4;}
+  ul.plain.causes li:before{content:"•";color:var(--muted);}
+  ul.plain.fixes li:before{content:"✓";color:var(--green);font-weight:700;}
+  .empty-note{font-size:14px;color:var(--muted);font-style:italic;padding:20px 0;text-align:center;}
+
+  .opps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+  @media (max-width:900px){.opps{grid-template-columns:1fr;}}
+  .opp-card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;}
+  .opp-head{display:flex;align-items:center;gap:9px;margin-bottom:4px;}
+  .opp-icon{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+  .opp-icon.ai{background:#EDE7F5;} .opp-icon.auto{background:#E4F0EE;} .opp-icon.kpi{background:var(--amber-bg);}
+  .opp-title{font-weight:700;font-size:15px;color:var(--navy);}
+  .opp-sub{font-size:12.5px;color:var(--muted);margin:0 0 12px 39px;}
+  ul.opp-list{list-style:none;margin:0 0 12px;padding:0;}
+  ul.opp-list li{font-size:13.5px;padding:5px 0;display:flex;gap:8px;}
+  ul.opp-list li:before{content:"◆";font-size:8px;color:var(--rose-deep);margin-top:5px;}
+  .example-prompt{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:12.5px;color:var(--muted);font-style:italic;}
+  .kpi-formula{font-size:13px;color:var(--muted);margin-bottom:8px;text-align:center;}
+  .kpi-value{font-size:26px;font-weight:700;color:var(--rose-deep);text-align:center;margin:4px 0;}
+  .kpi-status{text-align:center;font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;}
+
+  textarea{width:100%;min-height:100px;border:1px solid var(--line);border-radius:8px;padding:12px;font-family:inherit;font-size:14px;resize:vertical;background:var(--bg);color:var(--text);}
+
+  .action-table th, .action-table td{font-size:13.5px;}
+  select.status-select{background:var(--bg);}
+
+  .tip-card{background:var(--rose);border-radius:10px;padding:22px;color:var(--navy);}
+  .tip-card .tip-head{display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:10px;}
+  .tip-card blockquote{font-style:italic;font-size:15px;margin:14px 0 6px;border-left:3px solid var(--navy);padding-left:12px;}
+  .tip-card .sig{text-align:right;font-family:'Brush Script MT', cursive;font-size:22px;margin-top:6px;}
+
+  .actions-bar{display:flex;gap:10px;justify-content:flex-end;margin-bottom:20px;}
+  button.btn{border:none;border-radius:8px;padding:11px 20px;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;}
+  button.btn.primary{background:var(--navy);color:#fff;}
+  button.btn.primary:hover{background:#243660;}
+  button.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line);}
+  button.btn.ghost:hover{background:var(--bg);}
+
+  footer.bottom{background:var(--navy);color:var(--silver);padding:22px 0;margin-top:10px;}
+  footer.bottom .row{max-width:1120px;margin:0 auto;padding:0 20px;display:flex;gap:26px;flex-wrap:wrap;font-size:13px;}
+  footer.bottom b{color:#fff;}
+
+  @media print{
+    header.top, footer.bottom, .actions-bar, .rm-btn, .add-row-btn{display:none;}
+    body{background:#fff;}
+    section.card{break-inside:avoid;border:1px solid #ccc;}
+  }
+
+  /* ---------- responsive tables ---------- */
+  .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -2px;padding:0 2px;}
+  .table-scroll table{min-width:600px;}
+  .table-scroll.channels table{min-width:760px;}
+  .table-scroll.actions table{min-width:560px;}
+  .table-scroll.stages table{min-width:340px;}
+  .table-scroll::-webkit-scrollbar{height:6px;}
+  .table-scroll::-webkit-scrollbar-thumb{background:var(--silver);border-radius:4px;}
+  .scroll-hint{display:none;font-size:11.5px;color:var(--muted);margin:6px 2px 0;}
+
+  /* ---------- mobile breakpoint ---------- */
+  @media (max-width:640px){
+    .wrap{padding:0 14px 60px;}
+    header.top .row{padding:0 14px;}
+    .hero h1{font-size:32px;}
+    .hero p.lede{font-size:15px;}
+    .hero p.sub{font-size:13px;}
+    section.card{padding:16px;border-radius:8px;}
+    .stepnum{width:24px;height:24px;font-size:13px;}
+    .steptitle{font-size:16.5px;}
+    .stepdesc{margin-left:0;margin-top:6px;}
+    .stepbar{align-items:flex-start;}
+    .actions-bar{flex-direction:column;}
+    .actions-bar button.btn{width:100%;}
+    .summary-bar{grid-template-columns:1fr 1fr;gap:10px;}
+    .summary-tile{padding:10px 12px;}
+    .summary-tile .v{font-size:15.5px;}
+    .opps{gap:14px;}
+    .opp-card{padding:16px;}
+    th, td{padding:8px;}
+    .scroll-hint{display:block;}
+    .diag-cols{gap:12px;}
+    .diag-title{font-size:14.5px;}
+    .kpi-value{font-size:22px;}
+    .tip-card{padding:18px;}
+    input[type=number], input[type=text], input[type=date], select, textarea{font-size:16px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="row">
+    <div class="brandmark"><span class="dot"></span><span>Growth Tools</span></div>
+    <div class="pill">Growth Tool #02</div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="hero">
+    <h1>Lead Leak Finder<span class="tm">™</span></h1>
+    <p class="lede">Find out where you're losing customers before they buy — across every channel that brings them in.</p>
+    <p class="sub">Most businesses don't need more leads. They need to stop losing the ones they already have, and know exactly what to do about it.</p>
+  </div>
+
+  <div class="actions-bar">
+    <button class="btn ghost" onclick="resetAll()">Reset</button>
+    <button class="btn primary" onclick="window.print()">Download / Print Report</button>
+  </div>
+
+  <!-- STEP 1: CHANNELS -->
+  <section class="card">
+    <div class="stepbar"><div class="stepnum">1</div><div class="steptitle">Where are your leads coming from?</div></div>
+    <div class="stepdesc">Add every channel you use to generate leads. This shows you which ones are actually working — not just how many leads you got in total.</div>
+    <div class="table-scroll channels">
+      <table>
+        <thead>
+          <tr><th style="width:26%;">Channel</th><th style="width:16%;text-align:right;">Reach / Contacts</th><th style="width:16%;text-align:right;">Inquiries generated</th><th style="width:16%;text-align:right;">Spend (optional)</th><th style="width:12%;text-align:right;">Conv. rate</th><th style="width:10%;text-align:right;">Cost / lead</th><th style="width:6%;text-align:center;">Status</th><th style="width:4%;"></th></tr>
+        </thead>
+        <tbody id="channelRows"></tbody>
+      </table>
+    </div>
+    <div class="scroll-hint">Swipe left/right to see all columns →</div>
+    <button class="add-row-btn" onclick="addChannel()">+ Add a channel</button>
+
+    <div class="summary-bar">
+      <div class="summary-tile"><div class="k">Total reach</div><div class="v" id="sumReach">—</div></div>
+      <div class="summary-tile"><div class="k">Total inquiries</div><div class="v" id="sumInquiries">—</div></div>
+      <div class="summary-tile"><div class="k">Blended conversion</div><div class="v" id="sumBlended">—</div></div>
+      <div class="summary-tile"><div class="k">Weakest channel</div><div class="v" id="sumWeakest">—</div></div>
+    </div>
+  </section>
+
+  <!-- STEP 2: FUNNEL -->
+  <div class="grid2">
+    <section class="card">
+      <div class="stepbar"><div class="stepnum">2</div><div class="steptitle">What happens after the inquiry?</div></div>
+      <div class="stepdesc">Total inquiries carry over automatically from Step 1. Fill in the rest of your funnel for this month.</div>
+      <div class="table-scroll stages">
+        <table>
+          <thead><tr><th>Stage</th><th style="text-align:right;">This month</th></tr></thead>
+          <tbody id="stageInputs"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="stepbar"><div class="stepnum">3</div><div class="steptitle">Where is the biggest drop?</div></div>
+      <div class="stepdesc">Conversion rate between each stage of your funnel.</div>
+      <div class="table-scroll stages">
+        <table>
+          <thead><tr><th>From → To</th><th style="text-align:right;">Rate</th><th style="text-align:center;">Status</th></tr></thead>
+          <tbody id="rateRows"></tbody>
+        </table>
+      </div>
+      <div class="leak-banner">
+        <div class="label">Weakest channel</div>
+        <div class="value" id="leakChannel">Add channel data above to see your result</div>
+      </div>
+      <div class="leak-banner">
+        <div class="label">Weakest funnel stage</div>
+        <div class="value" id="leakStage">Add funnel numbers above to see your result</div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="benchmark-box" style="display:flex;gap:28px;flex-wrap:wrap;">
+      <h4 style="width:100%;">Benchmark guide (conversion rate between stages)</h4>
+      <div class="b-row"><span class="status-dot green"></span><b>Excellent</b><span class="desc">— Above 60%</span></div>
+      <div class="b-row"><span class="status-dot amber"></span><b>Good</b><span class="desc">— 30%–60%</span></div>
+      <div class="b-row"><span class="status-dot orange"></span><b>Needs improvement</b><span class="desc">— 10%–30%</span></div>
+      <div class="b-row"><span class="status-dot red"></span><b>Critical</b><span class="desc">— Below 10%</span></div>
+    </div>
+  </section>
+
+  <!-- STEP 4: DIAGNOSIS -->
+  <section class="card">
+    <div class="stepbar"><div class="stepnum">4</div><div class="steptitle">Your diagnosis & fix plan</div></div>
+    <div class="stepdesc">Generated automatically from your numbers — likely causes and the specific fixes that address them.</div>
+    <div id="diagContainer"></div>
+  </section>
+
+  <!-- OPPORTUNITIES (dynamic on weakest funnel stage) -->
+  <div class="opps">
+    <div class="opp-card">
+      <div class="opp-head"><div class="opp-icon ai">✨</div><div class="opp-title">AI opportunity</div></div>
+      <div class="opp-sub" id="oppSub">Use AI to fix this leak faster.</div>
+      <ul class="opp-list" id="aiList"></ul>
+      <div class="example-prompt" id="aiPrompt"></div>
+    </div>
+    <div class="opp-card">
+      <div class="opp-head"><div class="opp-icon auto">⚙️</div><div class="opp-title">Automation opportunity</div></div>
+      <div class="opp-sub">Automate the fix and never lose another lead the same way.</div>
+      <ul class="opp-list" id="autoList"></ul>
+    </div>
+    <div class="opp-card">
+      <div class="opp-head"><div class="opp-icon kpi">📈</div><div class="opp-title">KPI to track</div></div>
+      <div class="opp-sub" id="kpiName">Measure what matters.</div>
+      <div class="kpi-formula" id="kpiFormula"></div>
+      <div class="kpi-value" id="kpiValue">—</div>
+      <div class="kpi-status" id="kpiStatus"></div>
+      <div class="benchmark-box" style="margin-top:14px;">
+        <div class="b-row"><span class="status-dot green"></span><span class="desc">Above 60% — Excellent</span></div>
+        <div class="b-row"><span class="status-dot amber"></span><span class="desc">30%–60% — Good</span></div>
+        <div class="b-row"><span class="status-dot orange"></span><span class="desc">10%–30% — Needs improvement</span></div>
+        <div class="b-row"><span class="status-dot red"></span><span class="desc">Below 10% — Critical</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 5: ACTION PLAN -->
+  <section class="card" style="margin-top:20px;">
+    <div class="stepbar"><div class="stepnum">5</div><div class="steptitle">Action plan — your next steps</div></div>
+    <div class="stepdesc">Pre-filled from your diagnosis. Edit, assign an owner, and set a deadline.</div>
+    <div class="table-scroll actions">
+      <table class="action-table">
+        <thead><tr><th style="width:44%;">Action</th><th style="width:18%;">Who</th><th style="width:18%;">Deadline</th><th style="width:16%;">Status</th><th style="width:4%;"></th></tr></thead>
+        <tbody id="actionRows"></tbody>
+      </table>
+    </div>
+    <div class="scroll-hint">Swipe left/right to see all columns →</div>
+    <button class="add-row-btn" onclick="addActionRow('', '')">+ Add action</button>
+  </section>
+
+  <div class="grid2">
+    <div>
+      <label style="font-size:12px;letter-spacing:0.5px;text-transform:uppercase;color:var(--navy);font-weight:700;">Notes</label>
+      <textarea id="notes" placeholder="Anything you noticed while filling this in — patterns, customer quotes, ideas to test..." style="margin-top:8px;"></textarea>
+    </div>
+    <div class="tip-card">
+      <div class="tip-head">⭐ Pro tip</div>
+      <p style="margin:0;font-size:14.5px;">Focus on fixing ONE leak at a time. Small improvements in your weakest stage deliver BIG results across the whole funnel.</p>
+      <blockquote>"Growth comes from plugging leaks, not just pouring more water in."</blockquote>
+
+    </div>
+  </div>
+
+</div>
+
+<footer class="bottom">
+  <div class="row">
+    <div><b>Need help implementing this?</b><br>Turn these insights into systems, automation and growth.</div>
+    <div><b>Save & reuse</b><br>Run this audit every month to track progress across channels.</div>
+  </div>
+</footer>
+
+<script>
+/* ---------- DATA ---------- */
+const channelOptions = ['Website / SEO','Paid Search Ads','Paid Social Ads','Social Media (Organic)','Referrals','Cold Outreach / Sales','Email Marketing','Events / Partnerships','Other'];
+
+const channelDiagnosis = {
+  'Website / SEO': {
+    causes:['Traffic quality is weak (wrong audience finding the site)','Landing page doesn\'t make the next step obvious','No lead capture beyond a generic contact form'],
+    fixes:['Rewrite the landing page around one clear action','Add a low-friction lead magnet (checklist, quote calculator, guide)','Add live chat or an instant-response form']
+  },
+  'Paid Search Ads': {
+    causes:['Targeting is too broad or the wrong audience','Ad message and landing page don\'t match','Budget is going to low-intent keywords'],
+    fixes:['Narrow targeting to your highest-intent audience','Match ad copy and landing page message word-for-word','Pause the lowest-converting keywords and reinvest in the best']
+  },
+  'Paid Social Ads': {
+    causes:['Creative isn\'t stopping the scroll for the right audience','Offer isn\'t clear in the first 2 seconds','No retargeting for people who engaged but didn\'t convert'],
+    fixes:['Test 3 new creative angles against your current best performer','Lead with the offer, not the brand, in the first line','Set up a retargeting sequence for page visitors and video viewers']
+  },
+  'Social Media (Organic)': {
+    causes:['Reach is fine but there\'s no clear next step in posts','Content builds awareness but not trust','DMs aren\'t followed up quickly'],
+    fixes:['Add one clear CTA to every post ("DM us / link in bio")','Post proof — results, reviews, before/after — weekly','Set up an auto-reply for DMs within minutes']
+  },
+  'Referrals': {
+    causes:['You\'re not actively asking for referrals','There\'s no incentive to refer someone','There\'s no easy way to make the referral'],
+    fixes:['Ask for a referral at the moment of highest satisfaction','Offer a simple incentive (discount, credit, gift) for both sides','Create a one-click referral link or form to share']
+  },
+  'Cold Outreach / Sales': {
+    causes:['List quality or targeting is off','Messaging is generic, not personalized','No structured follow-up cadence'],
+    fixes:['Tighten your targeting criteria before the next batch','Personalize the first line to something specific about them','Build a 3-touch follow-up cadence (day 1, day 3, day 7)']
+  },
+  'Email Marketing': {
+    causes:['Subject lines aren\'t earning the open','List isn\'t segmented, so messages feel irrelevant','No nurture sequence for people who aren\'t ready yet'],
+    fixes:['A/B test subject lines on your next 2 sends','Segment your list by interest or funnel stage','Build a 3–5 email nurture sequence for new subscribers']
+  },
+  'Events / Partnerships': {
+    causes:['No same-day follow-up process after the event','No clear offer specific to the event','Leads aren\'t tagged or tracked by source'],
+    fixes:['Follow up within 24 hours with a specific next step','Create a time-limited offer just for event attendees','Tag every event lead in your CRM so you can measure it']
+  },
+  'Other': {
+    causes:['Audience or message-market fit isn\'t confirmed yet','No consistent way to track this channel\'s results'],
+    fixes:['Clarify who this channel is really reaching and why','Track this channel separately for one full month before scaling it']
+  }
+};
+
+const stageDiagnosis = {
+  quotes: {
+    name:'Inquiries → Quotes',
+    causes:['We reply too slowly to new inquiries','No clear process to qualify before quoting','Not enough information collected upfront'],
+    fixes:['Set a 1-hour response-time target for every inquiry','Use a short intake form to qualify before you quote','Automate an instant acknowledgement so no one goes quiet'],
+    ai:['Draft instant-reply templates for common inquiry types','Summarize each inquiry into a quote-ready brief','Score and prioritize inquiries by likelihood to convert'],
+    automation:['Auto-acknowledge every inquiry within 5 minutes','Route inquiries to the right person automatically','Flag any inquiry with no quote sent after 24 hours'],
+    kpiName:'Quote Send Rate', kpiFormula:'Quotes Sent ÷ Inquiries × 100',
+    prompt:'Act as a sales assistant. Write an instant acknowledgement reply for a new inquiry that confirms we received it and sets expectations for when they\'ll get a quote.'
+  },
+  jobs: {
+    name:'Quotes → Jobs Won',
+    causes:['We reply too slowly after sending the quote','Our quote is confusing or hard to compare','We don\'t follow up','Price is the main objection','They choose a competitor'],
+    fixes:['Simplify quotes into plain, easy-to-scan language','Build a 3-touch follow-up sequence (24h / 3 days / 7 days)','Add a comparison table so your value is obvious','Offer tiered pricing instead of one number'],
+    ai:['Rewrite quotes in plain English','Generate personalized follow-up emails','Create comparison / value tables','Answer common objections','Summarize conversations'],
+    automation:['Send follow-up after 24 hours','Send reminder after 3 days','Notify sales owner if no reply','Send testimonial / case study','Ask why they didn\'t proceed (feedback)'],
+    kpiName:'Quote Conversion Rate', kpiFormula:'Jobs Won ÷ Quotes Sent × 100',
+    prompt:'Act as a sales assistant. Help me write a follow-up email to a customer who received a quote but hasn\'t replied. Make it friendly, professional, and focused on helping them make the best decision.'
+  },
+  repeat: {
+    name:'Jobs Won → Repeat Customers',
+    causes:['No follow-up after the job is done','No reason for customers to come back','The experience wasn\'t memorable enough to repeat'],
+    fixes:['Set up a post-purchase check-in message','Create a simple loyalty or rebooking offer','Ask for feedback and visibly act on it'],
+    ai:['Draft a post-service check-in message','Generate a loyalty / rebooking offer','Summarize customer feedback themes'],
+    automation:['Auto-send a check-in message 30 days after service','Auto-send a rebooking reminder','Tag at-risk customers who haven\'t returned'],
+    kpiName:'Repeat Purchase Rate', kpiFormula:'Repeat Customers ÷ Jobs Won × 100',
+    prompt:'Act as a customer success assistant. Write a friendly check-in message to a customer 30 days after we completed their job, checking in and inviting them to book again.'
+  },
+  referrals: {
+    name:'Jobs Won → Referrals',
+    causes:['We never ask for a referral','There\'s no incentive to refer','There\'s no easy way to actually refer someone'],
+    fixes:['Ask for a referral at the moment of highest satisfaction','Offer a simple referral incentive','Create a one-click referral link or form'],
+    ai:['Draft a referral-ask message for happy customers','Generate a referral incentive offer','Create a shareable referral one-pager'],
+    automation:['Auto-send a referral ask after a 5-star review','Track referral sources automatically','Auto-send a thank-you when a referral converts'],
+    kpiName:'Referral Rate', kpiFormula:'Referrals ÷ Jobs Won × 100',
+    prompt:'Act as a marketing assistant. Write a short, warm message to a happy customer asking them to refer a friend, mentioning a simple referral reward.'
+  }
+};
+
+const stages = [
+  {key:'inquiries', label:'Inquiries (from Step 1)', icon:'💬', auto:true},
+  {key:'quotes',    label:'Quotes Sent', icon:'📄'},
+  {key:'jobs',      label:'Jobs Won (New Customers)', icon:'🤝'},
+  {key:'repeat',    label:'Repeat Customers', icon:'🔁'},
+  {key:'referrals', label:'Referrals', icon:'👥'},
+];
+const transitions = [
+  {from:'inquiries', to:'quotes', diagKey:'quotes'},
+  {from:'quotes', to:'jobs', diagKey:'jobs'},
+  {from:'jobs', to:'repeat', diagKey:'repeat'},
+  {from:'jobs', to:'referrals', diagKey:'referrals'},
+];
+
+/* ---------- STATE ---------- */
+let channels = [
+  {channel:'Website / SEO', reach:'', inquiries:'', spend:''},
+  {channel:'Referrals', reach:'', inquiries:'', spend:''},
+  {channel:'Paid Social Ads', reach:'', inquiries:'', spend:''},
+];
+let actionSeq = 0;
+
+/* ---------- HELPERS ---------- */
+function num(v){ const n = parseFloat(v); return isNaN(n) ? null : n; }
+function statusFor(rate){
+  if(rate === null) return 'grey';
+  if(rate >= 60) return 'green';
+  if(rate >= 30) return 'amber';
+  if(rate >= 10) return 'orange';
+  return 'red';
+}
+function statusLabel(cls){ return {green:'Excellent',amber:'Good',orange:'Needs improvement',red:'Critical',grey:'—'}[cls]; }
+
+/* ---------- CHANNELS ---------- */
+function renderChannelTable(){
+  const tbody = document.getElementById('channelRows');
+  tbody.innerHTML = channels.map((c,i) => `
+    <tr>
+      <td>
+        <select id="ch_name_${i}" onchange="channels[${i}].channel=this.value; recalc();">
+          ${channelOptions.map(o => `<option value="${o}" ${o===c.channel?'selected':''}>${o}</option>`).join('')}
+        </select>
+      </td>
+      <td><input type="number" min="0" id="ch_reach_${i}" value="${c.reach}" oninput="channels[${i}].reach=this.value; recalc();"></td>
+      <td><input type="number" min="0" id="ch_inq_${i}" value="${c.inquiries}" oninput="channels[${i}].inquiries=this.value; recalc();"></td>
+      <td><input type="number" min="0" id="ch_spend_${i}" value="${c.spend}" oninput="channels[${i}].spend=this.value; recalc();" placeholder="$"></td>
+      <td style="text-align:right;" class="rate-cell" id="ch_rate_${i}">—</td>
+      <td style="text-align:right;" id="ch_cpl_${i}">—</td>
+      <td style="text-align:center;" id="ch_status_${i}"><span class="status-dot grey"></span></td>
+      <td style="text-align:center;"><button class="rm-btn" title="Remove" onclick="removeChannel(${i})">✕</button></td>
+    </tr>
+  `).join('');
+}
+function addChannel(){
+  channels.push({channel:'Other', reach:'', inquiries:'', spend:''});
+  renderChannelTable();
+  recalc();
+}
+function removeChannel(i){
+  channels.splice(i,1);
+  renderChannelTable();
+  recalc();
+}
+
+/* ---------- FUNNEL STAGES ---------- */
+function buildStageInputs(){
+  const tbody = document.getElementById('stageInputs');
+  tbody.innerHTML = stages.map(s => `
+    <tr>
+      <td><div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:28px;height:28px;border-radius:7px;background:var(--bg);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:14px;">${s.icon}</div>
+        ${s.label}
+      </div></td>
+      <td style="text-align:right;">
+        ${s.auto
+          ? `<span id="in_${s.key}_display" style="font-weight:700;color:var(--navy);">0</span>`
+          : `<input type="number" min="0" id="in_${s.key}" oninput="recalc()">`}
+      </td>
+    </tr>
+  `).join('');
+}
+function getStageVal(key){
+  if(key === 'inquiries'){
+    const total = channels.reduce((sum,c) => sum + (num(c.inquiries) || 0), 0);
+    return channels.some(c => num(c.inquiries) !== null) ? total : null;
+  }
+  const el = document.getElementById('in_'+key);
+  return el ? num(el.value) : null;
+}
+
+/* ---------- MAIN RECALC ---------- */
+let weakestChannel = null;
+let weakestStage = null;
+
+function recalc(){
+  // channel rates
+  let totalReach = 0, totalInquiries = 0, anyChannelData = false;
+  let worstCh = null;
+  channels.forEach((c,i) => {
+    const reach = num(c.reach), inq = num(c.inquiries), spend = num(c.spend);
+    let rate = null, cpl = null;
+    if(reach !== null && reach > 0 && inq !== null){
+      rate = (inq/reach)*100;
+      anyChannelData = true;
+      totalReach += reach;
+      totalInquiries += inq;
+    }
+    if(spend !== null && inq !== null && inq > 0){ cpl = spend/inq; }
+    const cls = statusFor(rate);
+    const rateEl = document.getElementById(`ch_rate_${i}`);
+    const cplEl = document.getElementById(`ch_cpl_${i}`);
+    const statusEl = document.getElementById(`ch_status_${i}`);
+    if(rateEl) rateEl.textContent = rate===null ? '—' : rate.toFixed(1)+'%';
+    if(cplEl) cplEl.textContent = cpl===null ? '—' : '$'+cpl.toFixed(0);
+    if(statusEl) statusEl.innerHTML = `<span class="status-dot ${cls}"></span>`;
+    if(rate !== null && (worstCh === null || rate < worstCh.rate)){
+      worstCh = {channel:c.channel, rate, cls};
+    }
+  });
+  weakestChannel = worstCh;
+
+  document.getElementById('sumReach').textContent = anyChannelData ? totalReach.toLocaleString() : '—';
+  document.getElementById('sumInquiries').textContent = anyChannelData ? totalInquiries.toLocaleString() : '—';
+  document.getElementById('sumBlended').textContent = (anyChannelData && totalReach>0) ? ((totalInquiries/totalReach)*100).toFixed(1)+'%' : '—';
+  document.getElementById('sumWeakest').textContent = worstCh ? `${worstCh.channel} (${worstCh.rate.toFixed(1)}%)` : '—';
+
+  const leakChannelEl = document.getElementById('leakChannel');
+  leakChannelEl.innerHTML = worstCh
+    ? `${worstCh.channel} <span class="rate">(${worstCh.rate.toFixed(1)}% — ${statusLabel(worstCh.cls)})</span>`
+    : 'Add channel data above to see your result';
+
+  // update the auto inquiries display in stage table
+  const dispEl = document.getElementById('in_inquiries_display');
+  if(dispEl) dispEl.textContent = (totalInquiries||0).toLocaleString();
+
+  // funnel stage rates
+  const rows = document.getElementById('rateRows');
+  let rates = [];
+  rows.innerHTML = transitions.map(t => {
+    const fromV = getStageVal(t.from);
+    const toV = getStageVal(t.to);
+    let rate = null;
+    if(fromV !== null && fromV > 0 && toV !== null){ rate = (toV/fromV)*100; }
+    const cls = statusFor(rate);
+    rates.push({diagKey:t.diagKey, name:stageDiagnosis[t.diagKey].name, rate, cls});
+    return `
+      <tr>
+        <td>${stageDiagnosis[t.diagKey].name}</td>
+        <td style="text-align:right;" class="rate-cell">${rate===null?'—':rate.toFixed(1)+'%'}</td>
+        <td style="text-align:center;"><span class="status-dot ${cls}"></span></td>
+      </tr>`;
+  }).join('');
+
+  const validStages = rates.filter(r => r.rate !== null);
+  const leakStageEl = document.getElementById('leakStage');
+  if(validStages.length === 0){
+    leakStageEl.textContent = 'Add funnel numbers above to see your result';
+    weakestStage = null;
+  } else {
+    weakestStage = validStages.reduce((a,b) => a.rate < b.rate ? a : b);
+    leakStageEl.innerHTML = `${weakestStage.name} <span class="rate">(${weakestStage.rate.toFixed(1)}% — ${statusLabel(weakestStage.cls)})</span>`;
+  }
+
+  renderDiagnosis();
+  renderOpportunities();
+}
+
+/* ---------- DIAGNOSIS ---------- */
+function renderDiagnosis(){
+  const container = document.getElementById('diagContainer');
+  if(!weakestChannel && !weakestStage){
+    container.innerHTML = `<div class="empty-note">Add your channel and funnel numbers above — your diagnosis and fix plan will appear here automatically.</div>`;
+    return;
+  }
+  let html = '';
+  if(weakestChannel){
+    const d = channelDiagnosis[weakestChannel.channel] || channelDiagnosis['Other'];
+    html += `
+      <div class="diag-block">
+        <div class="diag-head">
+          <div class="diag-title">Weakest channel: ${weakestChannel.channel}</div>
+          <div class="diag-rate">${weakestChannel.rate.toFixed(1)}% conversion — ${statusLabel(weakestChannel.cls)}</div>
+        </div>
+        <div class="diag-cols">
+          <div><h5>Likely causes</h5><ul class="plain causes">${d.causes.map(c=>`<li>${c}</li>`).join('')}</ul></div>
+          <div><h5>Recommended fixes</h5><ul class="plain fixes">${d.fixes.map(f=>`<li>${f}</li>`).join('')}</ul></div>
+        </div>
+      </div>`;
+  }
+  if(weakestStage){
+    const d = stageDiagnosis[weakestStage.diagKey];
+    html += `
+      <div class="diag-block">
+        <div class="diag-head">
+          <div class="diag-title">Weakest funnel stage: ${d.name}</div>
+          <div class="diag-rate">${weakestStage.rate.toFixed(1)}% conversion — ${statusLabel(weakestStage.cls)}</div>
+        </div>
+        <div class="diag-cols">
+          <div><h5>Likely causes</h5><ul class="plain causes">${d.causes.map(c=>`<li>${c}</li>`).join('')}</ul></div>
+          <div><h5>Recommended fixes</h5><ul class="plain fixes">${d.fixes.map(f=>`<li>${f}</li>`).join('')}</ul></div>
+        </div>
+      </div>`;
+  }
+  container.innerHTML = html;
+
+  // auto-populate action plan once, based on current diagnosis, without wiping user edits after first run
+  if(!window.__actionsSeeded){
+    window.__actionsSeeded = true;
+    seedActionPlan();
+  }
+}
+
+function seedActionPlan(){
+  document.getElementById('actionRows').innerHTML = '';
+  const seeded = [];
+  if(weakestChannel){
+    const d = channelDiagnosis[weakestChannel.channel] || channelDiagnosis['Other'];
+    seeded.push([`Fix ${weakestChannel.channel}: ${d.fixes[0]}`, 'Marketing']);
+  }
+  if(weakestStage){
+    const d = stageDiagnosis[weakestStage.diagKey];
+    seeded.push([`Fix ${d.name}: ${d.fixes[0]}`, 'Sales / Ops']);
+    seeded.push([`Track ${d.kpiName} weekly and review next month`, 'Owner']);
+  }
+  if(seeded.length === 0){
+    seeded.push(['', '']);
+  }
+  seeded.forEach(([action,owner]) => addActionRow(action, owner));
+}
+
+function addActionRow(action='', owner=''){
+  const id = actionSeq++;
+  const tbody = document.getElementById('actionRows');
+  const tr = document.createElement('tr');
+  tr.id = 'action_'+id;
+  tr.innerHTML = `
+    <td><input type="text" value="${action.replace(/"/g,'&quot;')}" placeholder="Action"></td>
+    <td><input type="text" value="${owner.replace(/"/g,'&quot;')}" placeholder="Owner"></td>
+    <td><input type="date"></td>
+    <td>
+      <select class="status-select">
+        <option value="">Not started</option>
+        <option value="progress">In progress</option>
+        <option value="done">Done</option>
+      </select>
+    </td>
+    <td style="text-align:center;"><button class="rm-btn" title="Remove" onclick="document.getElementById('action_${id}').remove()">✕</button></td>
+  `;
+  tbody.appendChild(tr);
+}
+
+/* ---------- OPPORTUNITIES (dynamic on weakest stage) ---------- */
+function renderOpportunities(){
+  const key = weakestStage ? weakestStage.diagKey : 'jobs';
+  const d = stageDiagnosis[key];
+
+  document.getElementById('oppSub').textContent = `Use AI to fix your ${d.name} leak faster.`;
+  document.getElementById('aiList').innerHTML = d.ai.map(a=>`<li>${a}</li>`).join('');
+  document.getElementById('aiPrompt').textContent = d.prompt;
+  document.getElementById('autoList').innerHTML = d.automation.map(a=>`<li>${a}</li>`).join('');
+  document.getElementById('kpiName').textContent = `Primary KPI: ${d.kpiName}`;
+  document.getElementById('kpiFormula').textContent = d.kpiFormula;
+
+  // compute the actual kpi value from current stage data
+  const t = transitions.find(t => t.diagKey === key);
+  const fromV = getStageVal(t.from), toV = getStageVal(t.to);
+  const kpiValEl = document.getElementById('kpiValue');
+  const kpiStatusEl = document.getElementById('kpiStatus');
+  if(fromV !== null && fromV > 0 && toV !== null){
+    const rate = (toV/fromV)*100;
+    const cls = statusFor(rate);
+    kpiValEl.textContent = rate.toFixed(1)+'%';
+    kpiStatusEl.innerHTML = `<span class="status-dot ${cls}" style="vertical-align:middle;margin-right:6px;"></span>${statusLabel(cls)}`;
+  } else {
+    kpiValEl.textContent = '—';
+    kpiStatusEl.textContent = '';
+  }
+}
+
+/* ---------- RESET ---------- */
+function resetAll(){
+  if(!confirm('Clear all entered data?')) return;
+  channels = [
+    {channel:'Website / SEO', reach:'', inquiries:'', spend:''},
+    {channel:'Referrals', reach:'', inquiries:'', spend:''},
+    {channel:'Paid Social Ads', reach:'', inquiries:'', spend:''},
+  ];
+  renderChannelTable();
+  buildStageInputs();
+  stages.forEach(s => { if(!s.auto){ const el = document.getElementById('in_'+s.key); if(el) el.value=''; } });
+  document.getElementById('notes').value = '';
+  window.__actionsSeeded = false;
+  recalc();
+}
+
+/* ---------- INIT ---------- */
+renderChannelTable();
+buildStageInputs();
+recalc();
+</script>
+
+</body>
+</html>
